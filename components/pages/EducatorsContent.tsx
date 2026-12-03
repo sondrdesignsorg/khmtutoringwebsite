@@ -101,15 +101,16 @@ export function EducatorsContent({ educators = DEFAULT_EDUCATORS }: { educators?
       </section>
 
       {/* Educators Grid */}
-      <section className="py-16">
+      <section className="py-10 md:py-16">
         <div className="container mx-auto px-4">
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
             {filteredEducators.map((educator, index) => {
               const originalIndex = educators.findIndex(e => e.id === educator.id);
               return (
                 <div
                   key={educator.id}
-                  className="relative min-h-[280px] flex flex-col group rounded-3xl overflow-hidden border-2 border-border shadow-lg bg-card md:hover:shadow-xl md:hover:border-primary md:transition-all md:duration-300 md:hover:-translate-y-1 cursor-pointer text-left"
+                  className="relative flex flex-col group overflow-hidden border-2 border-border shadow-md bg-card md:hover:shadow-xl md:hover:border-primary md:transition-all md:duration-300 md:hover:-translate-y-1 cursor-pointer text-left"
+                  style={{ borderRadius: '22px' }}
                 >
                   <div
                     role="button"
@@ -118,31 +119,31 @@ export function EducatorsContent({ educators = DEFAULT_EDUCATORS }: { educators?
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleEducatorClick(originalIndex); } }}
                     className="flex-1 flex flex-col"
                   >
-                    <div className="relative aspect-square min-h-28 overflow-hidden bg-gradient-to-br from-primary/20 to-secondary/20 flex-shrink-0 flex items-center justify-center">
+                    <div className="relative aspect-[4/5] overflow-hidden bg-gradient-to-br from-primary/20 to-secondary/20 flex-shrink-0 flex items-center justify-center">
                       <Image
                         src={educator.imageUrl || '/images/tutors/kody-kim.jpg'}
                         alt={`${educator.name} - Expert tutor in Hawaii`}
                         fill
                         className="object-cover object-top"
-                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                        priority={index < 2}
+                        sizes="(max-width: 640px) 50vw, (max-width: 1280px) 33vw, 25vw"
+                        priority={index < 4}
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                     </div>
                     <div className="p-3 flex flex-col flex-1 min-h-0 gap-2">
                       <div className="flex-1">
-                        <h3 className="mb-1 text-base font-semibold font-heading">
+                        <h3 className="mb-0.5 text-sm md:text-base font-semibold font-heading leading-tight">
                           {educator.name}
                         </h3>
-                        <p className="text-primary mb-2 text-xs font-medium">
+                        <p className="text-primary mb-1.5 text-[10px] md:text-xs font-medium leading-snug">
                           {educator.subjects.join(' • ')}
                         </p>
-                        <p className="text-muted-foreground italic text-xs leading-relaxed line-clamp-2">
+                        <p className="text-muted-foreground italic text-[10px] md:text-xs leading-relaxed line-clamp-2">
                           &quot;{educator.tagline}&quot;
                         </p>
                       </div>
-                      <div className="pt-2 border-t border-border/50 text-muted-foreground md:group-hover:text-primary text-xs font-medium text-right">
-                        Click for full bio →
+                      <div className="pt-1.5 border-t border-border/50 text-muted-foreground md:group-hover:text-primary text-[10px] md:text-xs font-medium text-right">
+                        View bio →
                       </div>
                     </div>
                   </div>
