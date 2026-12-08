@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/select';
 import { Mail, Clock, CheckCircle2, AlertCircle, Phone, ChevronRight, Brain } from 'lucide-react';
 import Link from 'next/link';
-import { trackEvent } from '@/lib/analytics';
+import { trackConsultationSubmit } from '@/lib/analytics';
 import { BUSINESS } from '@/lib/business/config';
 import { CONTACT_SUBJECTS } from '@/lib/contact/subjects';
 import {
@@ -113,7 +113,7 @@ export function ContactContent() {
       setConfirmationSent(body.confirmationSent === true);
       setSubmitStatus('success');
       setShowSuccessDialog(true);
-      trackEvent('consultation_submit', { subject: formData.subject });
+      trackConsultationSubmit('contact', formData.subject);
       setFormData({
         name: '',
         email: '',
