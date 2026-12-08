@@ -18,6 +18,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { trackConsultationSubmit } from '@/lib/analytics';
 import { groupSatFaqs, GROUP_SAT_START_LABEL } from '@/lib/sat-group/content';
 import { GROUP_SAT_GRADES } from '@/lib/sat-group/inquiry-security';
 import { BUSINESS } from '@/lib/business/config';
@@ -175,6 +176,7 @@ export function SatGroupContent() {
 
       const body = (await res.json()) as { parentEmailed?: boolean; emailed?: boolean };
       setEmailStatus((body.parentEmailed ?? body.emailed) ? 'sent' : 'pending');
+      trackConsultationSubmit('group_sat', 'sat');
       trackInquiryConversion();
       setSubmitted(true);
     } catch (err) {
