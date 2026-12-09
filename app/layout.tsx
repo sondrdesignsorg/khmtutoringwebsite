@@ -6,7 +6,8 @@ import { AnnouncementBanner } from '@/components/AnnouncementBanner';
 import { Footer } from '@/components/Footer';
 import { HideOnStaff } from '@/components/staff/HideOnStaff';
 import { Analytics } from '@/components/Analytics';
-import Script from 'next/script';
+import { StructuredData } from '@/components/StructuredData';
+import { GOOGLE_ADS_ID, GOOGLE_ANALYTICS_ID } from '@/lib/analytics';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -76,11 +77,30 @@ export const metadata: Metadata = {
 
 export default function RootLayout({
   children,
+  documentHead,
 }: {
   children: React.ReactNode;
+  documentHead: React.ReactNode;
 }) {
   return (
     <html lang="en" className={inter.variable}>
+      <head>
+        <script
+          id="google-tag-config"
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.dataLayer = window.dataLayer || [];
+              window.gtag = function () { window.dataLayer.push(arguments); };
+              window.gtag('js', new Date());
+              window.gtag('config', '${GOOGLE_ADS_ID}');
+              window.gtag('config', '${GOOGLE_ANALYTICS_ID}');
+            `,
+          }}
+        />
+        <script async src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ADS_ID}`} />
+        <StructuredData type="organization" />
+        {documentHead}
+      </head>
       <body className="min-h-screen bg-background antialiased">
         <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:top-4 focus:left-4 focus:bg-primary focus:text-primary-foreground focus:px-4 focus:py-2 focus:rounded-lg">Skip to content</a>
         <HideOnStaff>
@@ -92,21 +112,6 @@ export default function RootLayout({
           <Footer />
         </HideOnStaff>
         <Analytics />
-
-        {/* Google tag (Google Ads + GA4) */}
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=AW-17881935420"
-          strategy="afterInteractive"
-        />
-        <Script id="google-analytics" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'AW-17881935420');
-            ${process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ? `gtag('config', '${process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}');` : ''}
-          `}
-        </Script>
       </body>
     </html>
   );

@@ -32,6 +32,8 @@ export interface ServiceContent {
   faqs: ServiceFaq[];
   /** Slugs of related service pages for internal linking. */
   related: string[];
+  /** Related programs that use a dedicated page instead of the service template. */
+  relatedPrograms?: readonly { path: string; navLabel: string }[];
   priority: number;
   changeFrequency: 'weekly' | 'monthly' | 'yearly';
   lastModified: string;
@@ -94,9 +96,10 @@ export const SERVICES: ServiceContent[] = [
       },
     ],
     related: ['math-tutoring-honolulu', 'online-tutoring-hawaii', 'college-essay-help-honolulu'],
+    relatedPrograms: [{ path: '/group-sat-prep', navLabel: 'Group SAT Prep' }],
     priority: 0.95,
     changeFrequency: 'weekly',
-    lastModified: '2026-11-19',
+    lastModified: '2026-12-09',
   },
   {
     slug: 'math-tutoring-honolulu',

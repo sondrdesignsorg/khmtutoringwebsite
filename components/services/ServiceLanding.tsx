@@ -16,6 +16,7 @@ export function ServiceLanding({ service }: { service: ServiceContent }) {
   const related = service.related
     .map((slug) => getService(slug))
     .filter((item): item is ServiceContent => Boolean(item));
+  const relatedLinks = [...(service.relatedPrograms ?? []), ...related];
 
   return (
     <div className="pt-8 md:pt-12">
@@ -140,9 +141,9 @@ export function ServiceLanding({ service }: { service: ServiceContent }) {
         <div className="container mx-auto max-w-4xl px-4">
           <h2 className="mb-6 text-2xl font-heading font-bold text-foreground md:text-3xl">Related services</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {related.map((item) => (
+            {relatedLinks.map((item) => (
               <Link
-                key={item.slug}
+                key={item.path}
                 href={item.path}
                 className="group flex items-center justify-between rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/40"
               >

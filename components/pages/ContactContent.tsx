@@ -14,9 +14,11 @@ import {
 } from '@/components/ui/select';
 import { Mail, Clock, CheckCircle2, AlertCircle, Phone, ChevronRight, Brain } from 'lucide-react';
 import Link from 'next/link';
-import { trackConsultationSubmit } from '@/lib/analytics';
+import { trackFormSubmission } from '@/lib/analytics';
 import { BUSINESS } from '@/lib/business/config';
 import { CONTACT_SUBJECTS } from '@/lib/contact/subjects';
+import { CONTACT_REFERRAL_SOURCES } from '@/lib/contact/referral-sources';
+import { DIAGNOSTIC_BOOKING_KEY } from '@/lib/diagnostic/booking';
 import {
   Dialog,
   DialogContent,
@@ -26,45 +28,59 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
+const INITIAL_FORM = {
+  name: '',
+  email: '',
+  phone: '',
+  grade: '',
+  school: '',
+  subject: '',
+  referralSource: '',
+  message: '',
+};
+
 export function ContactContent() {
   const formRef = useRef<HTMLFormElement>(null);
   const pendingSubmission = useRef<{ payload: string; id: string } | null>(null);
+  const submissionInFlight = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
   const [submittedName, setSubmittedName] = useState('');
   const [confirmationSent, setConfirmationSent] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    grade: '',
-    school: '',
-    subject: '',
-    message: '',
-  });
+  const [formData, setFormData] = useState(INITIAL_FORM);
   const [diagnosticLeadId, setDiagnosticLeadId] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
-    const name = params.get('name');
-    const email = params.get('email');
     const ref = params.get('ref');
-    if (name || email) {
-      setFormData((prev) => ({
-        ...prev,
-        name: prev.name || name || '',
-        email: prev.email || email || '',
-      }));
-    }
-    if (ref && ref.startsWith('diagnostic:')) {
+    if (ref === 'diagnostic') {
+      try {
+        const stored = sessionStorage.getItem(DIAGNOSTIC_BOOKING_KEY);
+        if (!stored) return;
+        sessionStorage.removeItem(DIAGNOSTIC_BOOKING_KEY);
+        const { name, email, leadId } = JSON.parse(stored) as {
+          name: string;
+          email: string;
+          leadId: string | null;
+        };
+        setFormData((prev) => ({
+          ...prev,
+          name: prev.name || name,
+          email: prev.email || email,
+        }));
+        setDiagnosticLeadId(leadId);
+      } catch {
+        // The contact form remains usable when session storage is unavailable.
+      }
+    } else if (ref?.startsWith('diagnostic:')) {
       const id = ref.slice('diagnostic:'.length);
       if (id) setDiagnosticLeadId(id);
     }
   }, []);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setFormData({
       ...formData,
       [e.target.id]: e.target.value,
@@ -80,7 +96,8 @@ export function ContactContent() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (submissionInFlight.current) return;
+    submissionInFlight.current = true;
     setIsSubmitting(true);
     setSubmitStatus('idle');
 
@@ -98,7 +115,8 @@ export function ContactContent() {
         body: JSON.stringify({ ...inquiry, submissionId: pendingSubmission.current.id }),
       });
       if (!response.ok) throw new Error(`Inquiry request failed (${response.status})`);
-      const body = await response.json() as { confirmationSent?: boolean };
+      const body = await response.json() as { ok?: boolean; confirmationSent?: boolean };
+      if (body.ok !== true) throw new Error('Inquiry was not accepted');
       pendingSubmission.current = null;
 
       if (diagnosticLeadId) {
@@ -113,16 +131,8 @@ export function ContactContent() {
       setConfirmationSent(body.confirmationSent === true);
       setSubmitStatus('success');
       setShowSuccessDialog(true);
-      trackConsultationSubmit('contact', formData.subject);
-      setFormData({
-        name: '',
-        email: '',
-        phone: '',
-        grade: '',
-        school: '',
-        subject: '',
-        message: '',
-      });
+      trackFormSubmission('contact', formData.subject);
+      setFormData(INITIAL_FORM);
       
       if (formRef.current) {
         formRef.current.reset();
@@ -139,6 +149,7 @@ export function ContactContent() {
         setSubmitStatus('idle');
       }, 5000);
     } finally {
+      submissionInFlight.current = false;
       setIsSubmitting(false);
     }
   };
@@ -371,6 +382,23 @@ export function ContactContent() {
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="referralSource" className="text-sm md:text-base">How did you hear about us? *</Label>
+                  <select
+                    id="referralSource"
+                    name="referralSource"
+                    value={formData.referralSource}
+                    onChange={handleChange}
+                    required
+                    className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-12"
+                  >
+                    <option value="" disabled>Select a source</option>
+                    {Object.entries(CONTACT_REFERRAL_SOURCES).map(([value, label]) => (
+                      <option key={value} value={value}>{label}</option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="space-y-2">

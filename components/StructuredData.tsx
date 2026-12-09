@@ -1,5 +1,6 @@
 import { groupSatFaqs, GROUP_SAT_START_ISO } from '@/lib/sat-group/content';
 import { BUSINESS } from '@/lib/business/config';
+import { SERVICES } from '@/lib/services/content';
 import type { Tutor } from '@/lib/staff/types';
 
 interface ServiceSchemaInput {
@@ -39,13 +40,12 @@ const organizationSchema = {
   '@id': `${baseUrl}/#organization`,
   name: BUSINESS.name,
   description:
-    'Expert K-12 tutoring services in Honolulu, Hawaii. Math, English, SAT, SSAT, and AP prep. In-person in Honolulu, online across all of Hawaii.',
+    'One-on-one K-12 tutoring in Honolulu for math, science, English, reading and writing, Digital SAT and SSAT prep, AP subjects, college essays and private school entrance prep. In person in Kakaʻako, in-home, or online across Hawaiʻi.',
   url: baseUrl,
   logo: `${baseUrl}/images/khm-tutoring-logo.png`,
   image: `${baseUrl}/images/khm-tutoring-hero.jpeg`,
   telephone: BUSINESS.phone.e164,
   email: BUSINESS.email,
-  foundingDate: BUSINESS.foundingYear,
   founder: {
     '@type': 'Person',
     name: BUSINESS.founder,
@@ -66,10 +66,29 @@ const organizationSchema = {
       '@id': 'https://www.wikidata.org/wiki/Q18094',
     },
     {
+      '@type': 'Place',
+      name: 'Oʻahu, Hawaiʻi',
+    },
+    {
       '@type': 'AdministrativeArea',
       name: 'Hawaii',
     },
   ],
+  hasOfferCatalog: {
+    '@type': 'OfferCatalog',
+    name: 'Tutoring services',
+    itemListElement: [
+      ...SERVICES.map(({ name, path }) => ({ name, path })),
+      { name: 'Group SAT Prep', path: '/group-sat-prep' },
+    ].map(({ name, path }) => ({
+      '@type': 'Offer',
+      itemOffered: {
+        '@type': 'Service',
+        name,
+        url: `${baseUrl}${path}`,
+      },
+    })),
+  },
   sameAs: BUSINESS.sameAs,
 };
 
@@ -81,33 +100,6 @@ const websiteSchema = {
   url: baseUrl,
   publisher: {
     '@id': `${baseUrl}/#organization`,
-  },
-};
-
-const serviceSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'Service',
-  '@id': `${baseUrl}/#service`,
-  name: 'Tutoring Services',
-  provider: {
-    '@id': `${baseUrl}/#organization`,
-  },
-  serviceType: 'Educational Tutoring',
-  areaServed: [
-    { '@type': 'City', name: 'Honolulu' },
-    { '@type': 'AdministrativeArea', name: 'Hawaii' },
-  ],
-  hasOfferCatalog: {
-    '@type': 'OfferCatalog',
-    name: 'Tutoring Services',
-    itemListElement: [
-      { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Math Tutoring', description: 'Expert math tutoring from arithmetic through advanced calculus for K-12 students in Hawaii.' } },
-      { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'English Tutoring', description: 'Reading comprehension, essay writing, grammar, and vocabulary tutoring in Honolulu.' } },
-      { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'SAT Prep', description: 'Digital SAT preparation covering content, adaptive test strategy, timing, and practice review.' } },
-      { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'SSAT Prep', description: 'SSAT test preparation for private school admissions in Hawaii.' } },
-      { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'AP Subject Tutoring', description: 'Advanced Placement exam preparation across multiple subjects.' } },
-      { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'College Counseling', description: 'College application guidance, essay writing, and admissions consulting.' } },
-    ],
   },
 };
 
@@ -158,7 +150,7 @@ const faqSchema = {
   ],
 };
 
-function buildFaqSchema(faqs: readonly { question: string; answer: string }[]) {
+export function buildFaqSchema(faqs: readonly { question: string; answer: string }[]) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -487,29 +479,37 @@ function getBreadcrumbSchema(pageName: string, pageUrl: string) {
   };
 }
 
+export function JsonLd({ schema }: { schema: object }) {
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }}
+    />
+  );
+}
+
 export function StructuredData({ type, tutors, service }: StructuredDataProps) {
   const getSchemas = () => {
     switch (type) {
       case 'home':
-        return [organizationSchema, websiteSchema, serviceSchema];
+        return [websiteSchema];
       case 'about':
-        return [organizationSchema, getBreadcrumbSchema('About', `${baseUrl}/about`)];
+        return [getBreadcrumbSchema('About', `${baseUrl}/about`)];
       case 'location':
-        return [organizationSchema, getBreadcrumbSchema('Our Location', `${baseUrl}/about/location`)];
+        return [getBreadcrumbSchema('Our Location', `${baseUrl}/about/location`)];
       case 'educators': {
         const educatorSchemas = tutors ? buildEducatorSchemas(tutors) : educatorPersonSchemas;
-        return [organizationSchema, ...educatorSchemas, getBreadcrumbSchema('Educators', `${baseUrl}/educators`)];
+        return [...educatorSchemas, getBreadcrumbSchema('Educators', `${baseUrl}/educators`)];
       }
       case 'contact':
-        return [organizationSchema, contactPageSchema, faqSchema, getBreadcrumbSchema('Contact', `${baseUrl}/contact`)];
+        return [contactPageSchema, faqSchema, getBreadcrumbSchema('Contact', `${baseUrl}/contact`)];
       case 'diagnostic':
-        return [organizationSchema, diagnosticPageSchema, diagnosticServiceSchema, getBreadcrumbSchema('Free Diagnostic Test', `${baseUrl}/diagnostic-test`)];
+        return [diagnosticPageSchema, diagnosticServiceSchema, getBreadcrumbSchema('Free Diagnostic Test', `${baseUrl}/diagnostic-test`)];
       case 'group-sat-prep':
-        return [organizationSchema, groupSatSchema, groupSatFaqSchema, getBreadcrumbSchema('Group SAT Prep', `${baseUrl}/group-sat-prep`)];
+        return [groupSatSchema, groupSatFaqSchema, getBreadcrumbSchema('Group SAT Prep', `${baseUrl}/group-sat-prep`)];
       case 'service': {
-        if (!service) return [organizationSchema];
+        if (!service) return [];
         return [
-          organizationSchema,
           buildServiceSchema(service),
           ...(service.faqs?.length ? [buildFaqSchema(service.faqs)] : []),
           getBreadcrumbSchema(service.name, `${baseUrl}${service.path}`),
@@ -526,11 +526,7 @@ export function StructuredData({ type, tutors, service }: StructuredDataProps) {
   return (
     <>
       {schemas.map((schema, index) => (
-        <script
-          key={index}
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-        />
+        <JsonLd key={index} schema={schema} />
       ))}
     </>
   );

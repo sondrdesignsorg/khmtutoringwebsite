@@ -17,7 +17,7 @@ interface Props {
   emailed: boolean;
   submitting: boolean;
   error: string;
-  bookingHref: string;
+  onBook: () => void;
   onRestart: () => void;
 }
 
@@ -39,7 +39,7 @@ export function ResultsScreen({
   emailed,
   submitting,
   error,
-  bookingHref,
+  onBook,
   onRestart,
 }: Props) {
   const displayName = studentName || 'Your student';
@@ -80,7 +80,8 @@ export function ResultsScreen({
             <p className="text-base text-white/90 leading-relaxed max-w-md">{narrative}</p>
             <div className="w-fit">{emailStatus}</div>
             <Link
-              href={bookingHref}
+              href="/contact?ref=diagnostic"
+              onClick={onBook}
               className="h-14 px-7 rounded-full bg-white text-primary font-bold text-lg shadow-lg w-fit inline-flex items-center hover:bg-white/95 transition-colors"
             >
               Book Free Consultation
@@ -134,7 +135,8 @@ export function ResultsScreen({
         </div>
 
         <Link
-          href={bookingHref}
+          href="/contact?ref=diagnostic"
+          onClick={onBook}
           className="h-14 px-9 rounded-full bg-primary text-primary-foreground font-bold text-lg shadow-md mt-2 relative z-[1] inline-flex items-center hover:bg-primary/90 transition-colors"
         >
           Book Free Consultation

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { BUSINESS } from '@/lib/business/config';
 import { CONTACT_SUBJECTS } from '@/lib/contact/subjects';
+import { CONTACT_REFERRAL_SOURCES } from '@/lib/contact/referral-sources';
 import { sendEmail, sendFormNotification } from '@/lib/email/resend';
 import { escapeHtml } from '@/lib/html';
 import { checkRateLimit, clientIp, tooManyRequests } from '@/lib/rate-limit';
@@ -16,6 +17,7 @@ const ContactSchema = z.object({
   grade: z.string().trim().max(120).optional(),
   school: z.string().trim().max(200).optional(),
   subject: z.enum(Object.keys(CONTACT_SUBJECTS) as (keyof typeof CONTACT_SUBJECTS)[]),
+  referralSource: z.enum(Object.keys(CONTACT_REFERRAL_SOURCES) as (keyof typeof CONTACT_REFERRAL_SOURCES)[]),
   message: z.string().trim().min(1).max(5000),
   website: z.literal('').optional(),
 });
@@ -37,7 +39,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid inquiry' }, { status: 400 });
   }
 
-  const { submissionId, name, email, phone, grade, school, subject, message } = parsed.data;
+  const { submissionId, name, email, phone, grade, school, subject, referralSource, message } = parsed.data;
   const subjectLabel = CONTACT_SUBJECTS[subject];
   const result = await sendFormNotification({
     replyTo: email,
@@ -49,7 +51,8 @@ export async function POST(req: Request) {
       `<strong>Phone:</strong> ${escapeHtml(phone)}<br>`,
       `<strong>Grade:</strong> ${escapeHtml(grade || 'Not provided')}<br>`,
       `<strong>School:</strong> ${escapeHtml(school || 'Not provided')}<br>`,
-      `<strong>Subject:</strong> ${subjectLabel}</p>`,
+      `<strong>Subject:</strong> ${subjectLabel}<br>`,
+      `<strong>How did you hear about us?</strong> ${CONTACT_REFERRAL_SOURCES[referralSource]}</p>`,
       `<p><strong>Message:</strong><br>${escapeHtml(message).replace(/\r?\n/g, '<br>')}</p>`,
     ].join(''),
     idempotencyKey: `contact-inquiry/${submissionId}`,

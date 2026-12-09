@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useMemo, useState } from 'react';
+import { FormEvent, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -18,30 +18,13 @@ import {
   Zap,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { trackConsultationSubmit } from '@/lib/analytics';
+import { trackFormSubmission } from '@/lib/analytics';
 import { groupSatFaqs, GROUP_SAT_START_LABEL } from '@/lib/sat-group/content';
 import { GROUP_SAT_GRADES } from '@/lib/sat-group/inquiry-security';
 import { BUSINESS } from '@/lib/business/config';
 
 const TARGET_START = GROUP_SAT_START_LABEL;
 const TOTAL_HOURS = 20;
-const GOOGLE_ADS_ID = 'AW-17881935420';
-
-declare global {
-  interface Window {
-    gtag?: (...args: unknown[]) => void;
-  }
-}
-
-function trackInquiryConversion() {
-  const conversionLabel = process.env.NEXT_PUBLIC_GOOGLE_ADS_GROUP_SAT_CONVERSION_LABEL;
-
-  if (!conversionLabel || typeof window.gtag !== 'function') return;
-
-  window.gtag('event', 'conversion', {
-    send_to: `${GOOGLE_ADS_ID}/${conversionLabel}`,
-  });
-}
 
 const schedules = [
   {
@@ -136,6 +119,7 @@ export function SatGroupContent() {
   const [error, setError] = useState('');
   const [website, setWebsite] = useState('');
   const [formStartedAt] = useState(() => Date.now());
+  const submissionInFlight = useRef(false);
 
   const selectedCohort = useMemo(
     () => schedules.find((cohort) => cohort.name === form.cohort) ?? schedules[0],
@@ -149,6 +133,8 @@ export function SatGroupContent() {
 
   async function submitInquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submissionInFlight.current || submitted) return;
+    submissionInFlight.current = true;
     setSubmitting(true);
     setError('');
 
@@ -174,14 +160,15 @@ export function SatGroupContent() {
         throw new Error(body.error || 'Could not submit the form.');
       }
 
-      const body = (await res.json()) as { parentEmailed?: boolean; emailed?: boolean };
+      const body = (await res.json()) as { id?: string; parentEmailed?: boolean; emailed?: boolean };
+      if (!body.id) throw new Error('Could not submit the form.');
       setEmailStatus((body.parentEmailed ?? body.emailed) ? 'sent' : 'pending');
-      trackConsultationSubmit('group_sat', 'sat');
-      trackInquiryConversion();
+      trackFormSubmission('group_sat', 'sat');
       setSubmitted(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not submit the form.');
     } finally {
+      submissionInFlight.current = false;
       setSubmitting(false);
     }
   }
@@ -431,6 +418,20 @@ export function SatGroupContent() {
                 <div className="border-t border-border px-5 pb-5 pt-4 text-sm leading-relaxed text-muted-foreground">{answer}</div>
               </details>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="group-sat-related" className="bg-muted/30 py-10 md:py-12">
+        <div className="container mx-auto max-w-4xl px-4">
+          <h2 id="group-sat-related" className="mb-4 text-2xl font-heading font-bold">Related services</h2>
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
+            <Link href="/sat-prep-honolulu" className="font-semibold text-primary underline">
+              One-on-one SAT prep
+            </Link>
+            <Link href="/diagnostic-test" className="font-semibold text-primary underline">
+              Free diagnostic test
+            </Link>
           </div>
         </div>
       </section>
