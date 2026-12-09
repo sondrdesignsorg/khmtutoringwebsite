@@ -23,7 +23,8 @@ const parent = 'parent@example.com';
 const phone = '(808) 555-0100';
 const contact = {
   submissionId: 'ca1dcf8b-26d6-4ef7-98bd-b8baff7efb65',
-  name: 'Test Parent', email: parent, phone, subject: 'math', message: '<b>First</b>\nSecond',
+  name: 'Test Parent', email: parent, phone, subject: 'math', referralSource: 'google_search',
+  message: '<b>First</b>\nSecond',
 };
 
 function request(path: string, data: object): Request {
@@ -59,6 +60,13 @@ describe('public form email routing', () => {
       to: parent, replyTo: inbox, subject: 'We received your KHM Tutoring inquiry',
     }), { idempotencyKey: `contact-confirmation/${contact.submissionId}` });
     expect(send.mock.calls[1][0].html).not.toContain('First');
+    expect(send.mock.calls[0][0].html).toContain('How did you hear about us?</strong> Google search');
+  });
+
+  it.each([undefined, '', 'unknown'])('rejects a missing or invalid contact referral source (%s)', async (referralSource) => {
+    const response = await submitContact(request('contact', { ...contact, referralSource }));
+    expect(response.status).toBe(400);
+    expect(send).not.toHaveBeenCalled();
   });
 
   it('rejects contact spam before sending', async () => {

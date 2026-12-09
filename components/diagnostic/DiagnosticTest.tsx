@@ -19,7 +19,7 @@ import { StartScreen } from './StartScreen';
 import { LeadScreen } from './LeadScreen';
 import { QuizScreen } from './QuizScreen';
 import { ResultsScreen } from './ResultsScreen';
-import { trackEvent } from '@/lib/analytics';
+import { DIAGNOSTIC_BOOKING_KEY } from '@/lib/diagnostic/booking';
 
 // Layout direction is a build-time flag, not a user toggle.
 // 'A' = centered card, 'B' = split navy/white panel. Flip here (or wire to a feature flag).
@@ -139,14 +139,6 @@ export function DiagnosticTest() {
     setPercentile(scorePercentile(finalScore));
     setTopicBreakdown(breakdown);
     setScreen('results');
-    trackEvent('diagnostic_complete', {
-      age_group: ageGroup,
-      subject,
-      length,
-      score: finalScore,
-    });
-
-
     setSubmitting(true);
     setSubmitError('');
     try {
@@ -204,14 +196,17 @@ export function DiagnosticTest() {
     setSubmitError('');
   };
 
-  const bookingHref = useMemo(() => {
-    const params = new URLSearchParams();
-    if (parentName.trim()) params.set('name', parentName.trim());
-    if (email.trim()) params.set('email', email.trim());
-    if (leadId) params.set('ref', `diagnostic:${leadId}`);
-    const q = params.toString();
-    return q ? `/contact?${q}` : '/contact';
-  }, [parentName, email, leadId]);
+  function saveBookingDetails() {
+    try {
+      sessionStorage.setItem(DIAGNOSTIC_BOOKING_KEY, JSON.stringify({
+        name: parentName.trim(),
+        email: email.trim(),
+        leadId,
+      }));
+    } catch {
+      // Visitors can still enter their details on the contact page.
+    }
+  }
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -281,7 +276,7 @@ export function DiagnosticTest() {
             emailed={emailedOk}
             submitting={submitting}
             error={submitError}
-            bookingHref={bookingHref}
+            onBook={saveBookingDetails}
             onRestart={restart}
           />
         )}
